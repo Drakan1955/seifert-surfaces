@@ -12,7 +12,7 @@ A Seifert surface is an orientable surface whose boundary is exactly a given kno
 - Controls for phase, resolution, relaxation, cut radius and flattening.
 - Optional thickness (Solidify), openwork lattice, border tube and two-sided materials.
 - Reports genus, number of borders, Euler characteristic, Alexander polynomial and determinant.
-- The calculation runs in a separate thread, with a progress bar; Esc or Cancel stops it.
+- The calculation runs in small steps, with a progress bar; Esc or Cancel stops it.
 - Interface in English, with Italian translation.
 
 ## Requirements
@@ -38,7 +38,7 @@ User manuals (Italian and English, PDF) are attached to each release.
 blender --background --python tools/seifert_quality_check.py -- <folder containing seifert_surfaces>
 ```
 
-(or `python tools/seifert_quality_check.py <folder>` with Blender installed as a Python module). Version 1.0.0 passes on all 34 entries at resolution 80: one piece, no non-manifold edges, no self-intersections.
+(or `python tools/seifert_quality_check.py <folder>` with Blender installed as a Python module). Version 1.0.1 passes on all 34 entries at resolution 80: one piece, no non-manifold edges, no self-intersections.
 
 ## License
 

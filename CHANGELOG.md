@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- The calculation no longer uses a separate thread: it runs in small steps driven by the timer, with progress bar and cancel (button or Esc). Same results as 1.0.0.
+- The "Replace previous" box is now called "Overwrite" and is off by default: each generation adds a new object unless it is ticked.
+- The preset (or catalog entry) in use stays highlighted until a knot or surface parameter is changed.
+
 ## 1.0.0
 
 First public release.
