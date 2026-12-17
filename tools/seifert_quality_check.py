@@ -75,13 +75,13 @@ def main():
     from seifert_surfaces.operators import PRESET
 
     seifert_surfaces.register()
-    s = bpy.context.scene.seifert
+    s = bpy.context.scene.seifert_surfaces
     keys = list(PRESET) + list(catalogo.CATALOGO)
     bad = 0
     print("%-14s %8s %8s %6s %6s %6s %6s %6s" % (
         "entry", "verts", "tris", "pieces", "borders", "nonman", "cross", "secs"))
     for key in keys:
-        bpy.ops.seifert.preset(key=key)
+        bpy.ops.seifert_surfaces.preset(key=key)
         s.risoluzione = res
         par = calcolo.leggi(s)
         t0 = time.time()
