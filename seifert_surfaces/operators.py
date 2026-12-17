@@ -1,13 +1,13 @@
 # Seifert Surfaces - operatori: preset, generazione (con barra di avanzamento) e annullamento
 #
 # La generazione da pannello e' un operatore modale: il calcolo (solo NumPy, modulo
-# calcolo.py) gira in un thread separato e non tocca i dati di Blender; un timer aggiorna la
-# barra nel pannello e nella barra di stato. Esc (nella vista 3D) o il pulsante "Cancel"
-# interrompono il calcolo. Alla fine l'oggetto viene creato nel thread principale.
-# Da script (bpy.ops.seifert.genera()) il calcolo e' invece diretto, senza thread.
+# calcolo.py) e' un generatore che l'operatore fa avanzare a piccoli passi a ogni battito
+# del timer (circa 40 ms di lavoro per battito), cosi' Blender resta reattivo; il timer
+# aggiorna anche la barra nel pannello e nella barra di stato. Esc (nella vista 3D) o il
+# pulsante "Cancel" interrompono il calcolo. Alla fine l'oggetto viene creato.
+# Da script (bpy.ops.seifert.genera()) il calcolo e' invece diretto, in una volta sola.
 
 import math
-import threading
 import time
 
 import bpy
@@ -15,7 +15,7 @@ from bpy.app.translations import pgettext_iface as iface_
 from bpy.props import StringProperty
 
 from . import calcolo, catalogo, core, oggetti
-from .properties import CTX
+from .properties import CTX, istantanea
 
 try:
     from bpy.app.translations import pgettext_rpt as _rpt
@@ -52,6 +52,9 @@ STATO = {"attivo": False, "x": 0.0, "testo": "", "annulla": False, "gettone": No
 # battito del timer, che si ferma. Oltre questo tempo il calcolo e' considerato abbandonato.
 TEMPO_BATTITO = 10.0
 
+# tempo di calcolo concesso a ogni battito del timer (secondi)
+BUDGET_PASSO = 0.04
+
 
 def controlla_stato():
     """Chiude un calcolo abbandonato (operatore modale scomparso). True se l'ha chiuso."""
@@ -70,9 +73,8 @@ def _ridisegna(context):
 
 
 def avvia(par):
-    """Avvia il calcolo in un thread separato. Restituisce (thread, esito): alla fine del
-    thread esito contiene "risultato", "annullato" oppure "errore"."""
-    esito = {}
+    """Prepara il calcolo a passi e restituisce il generatore: a ogni next() il calcolo
+    avanza di un poco; alla fine (StopIteration) il valore e' il risultato."""
     gettone = object()            # identifica questo calcolo
     STATO.update(attivo=True, x=0.0, testo="Starting", annulla=False, gettone=gettone,
                  battito=time.monotonic())
@@ -84,17 +86,7 @@ def avvia(par):
         if testo is not None:
             STATO["testo"] = testo
 
-    def lavora():
-        try:
-            esito["risultato"] = calcolo.calcola(par, avanza)
-        except core.Annullato:
-            esito["annullato"] = True
-        except Exception as e:          # noqa: BLE001 - riportato all'utente
-            esito["errore"] = e
-
-    thread = threading.Thread(target=lavora, daemon=True)
-    thread.start()
-    return thread, esito
+    return calcolo.calcola(par, avanza)
 
 
 class SEIFERT_OT_preset(bpy.types.Operator):
@@ -107,6 +99,11 @@ class SEIFERT_OT_preset(bpy.types.Operator):
 
     def execute(self, context):
         s = context.scene.seifert
+        self._applica(s)
+        s.preset_attivo = self.key + "|" + istantanea(s)
+        return {'FINISHED'}
+
+    def _applica(self, s):
         s.fase = 0.0
         s.iterazioni = 15
         s.appiattimento = 0.0
@@ -124,12 +121,11 @@ class SEIFERT_OT_preset(bpy.types.Operator):
                 s.ampiezza_treccia = imp["ampiezza_treccia"]
                 s.fase = imp["fase"]
                 s.appiattimento = imp["appiattimento"]
-            return {'FINISHED'}
+            return
         _, fam, p, q, fili, rip = PRESET[self.key]
         s.famiglia = fam
         s.p, s.q, s.lem_fili, s.lem_rip = p, q, fili, rip
         s.ampiezza = 0.7
-        return {'FINISHED'}
 
 
 def _scrivi_info(s, info):
@@ -182,7 +178,7 @@ class SEIFERT_OT_genera(bpy.types.Operator):
         controlla_stato()
         return not STATO["attivo"]
 
-    # --- conclusione comune (thread principale)
+    # --- conclusione comune
     def _concludi(self, context, risultato):
         s = context.scene.seifert
         V, T, anelli, info = risultato
@@ -206,20 +202,22 @@ class SEIFERT_OT_genera(bpy.types.Operator):
         wm = context.window_manager
         wm.progress_begin(0, 100)
         try:
-            risultato = calcolo.calcola(par, lambda x, t=None: wm.progress_update(int(x * 100)))
+            risultato = core.esegui(
+                calcolo.calcola(par, lambda x, t=None: wm.progress_update(int(x * 100))))
         except ValueError as e:
             return self._errore(e)
         finally:
             wm.progress_end()
         return self._concludi(context, risultato)
 
-    # --- dal pannello: calcolo in un thread, con barra di avanzamento
+    # --- dal pannello: calcolo a passi, con barra di avanzamento
     def invoke(self, context, event):
         if context.window is None:
             return self.execute(context)
-        self._thread, self._esito = avvia(calcolo.leggi(context.scene.seifert))
+        self._calcolo = avvia(calcolo.leggi(context.scene.seifert))
+        self._esito = {}
         wm = context.window_manager
-        self._timer = wm.event_timer_add(0.1, window=context.window)
+        self._timer = wm.event_timer_add(0.05, window=context.window)
         wm.modal_handler_add(self)
         return {'RUNNING_MODAL'}
 
@@ -227,6 +225,10 @@ class SEIFERT_OT_genera(bpy.types.Operator):
         # chiamato da Blender se l'operatore modale viene rimosso (es. apertura di un altro file)
         try:
             context.window_manager.event_timer_remove(self._timer)
+        except Exception:
+            pass
+        try:
+            self._calcolo.close()
         except Exception:
             pass
         STATO.update(attivo=False, x=0.0, testo="", annulla=True, gettone=None)
@@ -238,6 +240,19 @@ class SEIFERT_OT_genera(bpy.types.Operator):
             context.workspace.status_text_set(None)
         _ridisegna(context)
 
+    def _avanza(self):
+        """Fa avanzare il calcolo per un breve tempo; se finisce registra l'esito."""
+        fine = time.monotonic() + BUDGET_PASSO
+        try:
+            while time.monotonic() < fine:
+                next(self._calcolo)
+        except StopIteration as f:
+            self._esito["risultato"] = f.value
+        except core.Annullato:
+            self._esito["annullato"] = True
+        except Exception as e:          # noqa: BLE001 - riportato all'utente
+            self._esito["errore"] = e
+
     def modal(self, context, event):
         if event.type == 'ESC' and event.value == 'PRESS':
             STATO["annulla"] = True
@@ -245,7 +260,13 @@ class SEIFERT_OT_genera(bpy.types.Operator):
         if event.type != 'TIMER':
             return {'PASS_THROUGH'}
         STATO["battito"] = time.monotonic()
-        if self._thread.is_alive():
+        if not self._esito:
+            if STATO["annulla"]:
+                self._calcolo.close()
+                self._esito["annullato"] = True
+            else:
+                self._avanza()
+        if not self._esito:
             if context.workspace:
                 context.workspace.status_text_set(
                     "Seifert Surfaces: %s  %d%%  —  %s" % (

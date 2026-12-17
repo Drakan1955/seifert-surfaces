@@ -195,6 +195,7 @@ def _rilassa(V, T, iterazioni, forza=0.3, avanzamento=None):
         media = np.where(bordo[:, None], sb / np.maximum(gb, 1)[:, None],
                          somma / np.maximum(grado, 1)[:, None])
         V = V + forza * (media - V)
+        yield                                    # punto di pausa (un passo di lisciatura)
         if it % 5 == 4:
             c = V.mean(0)
             r = np.sqrt(((V - c) ** 2).sum(1).mean())
@@ -481,13 +482,14 @@ def superficie_treccia(parola, n, metodo="CAMPO", ampiezza=0.6, fase=0.0, raggio
             # la barra avanza un po' a ogni tentativo; il tentativo completo usa il resto
             a0 = 0.05 + 0.6 * kk / len(tentativi)
             passo(a0, "Surface from the field")
+            yield
             try:
                 if d != 0 and ris_prova < risoluzione:
-                    _, _, _, pr = core.superficie_seifert(
+                    _, _, _, pr = yield from core.superficie_seifert(
                         campo, fase=f, risoluzione=ris_prova, raggio=raggio, iterazioni=0)
                     if not _controlla(pr, bordi_attesi, chi_atteso):
                         continue
-                V, T, anelli, info = core.superficie_seifert(
+                V, T, anelli, info = yield from core.superficie_seifert(
                     campo, fase=f, risoluzione=risoluzione, raggio=raggio,
                     iterazioni=iterazioni, avanzamento=core.tratto(avanzamento, a0, 0.85))
             except ValueError:
@@ -506,7 +508,7 @@ def superficie_treccia(parola, n, metodo="CAMPO", ampiezza=0.6, fase=0.0, raggio
                     break
             info = None
     if info is None:
-        V, T, anelli, info = superficie_bande(parola, n, risoluzione, iterazioni_bande,
+        V, T, anelli, info = yield from superficie_bande(parola, n, risoluzione, iterazioni_bande,
                                               core.tratto(avanzamento, 0.65, 0.95), margine)
         info["metodo"] = "BANDE"
         info["riserva"] = metodo == "CAMPO"
@@ -528,10 +530,16 @@ def superficie_bande(parola, n, risoluzione=80, iterazioni=200, avanzamento=None
 
     passo(0.0, "Building the surface")
     V0, T = costruisci(parola, n, N=risoluzione)
+    yield
     passo(0.1, "Relaxing")
     usate = int(iterazioni)
     while True:
-        V = _rilassa(V0, T, usate, avanzamento=core.tratto(avanzamento, 0.1, 0.5)) if usate > 0 else V0
+        if usate > 0:
+            V = yield from _rilassa(V0, T, usate,
+                                    avanzamento=core.tratto(avanzamento, 0.1, 0.5))
+        else:
+            V = V0
+        yield
         si = autointersezioni(V, T)
         vic = 0
         if margine > 0 and not si:

@@ -1,6 +1,7 @@
 # Seifert Surfaces - calcolo completo della superficie a partire dai parametri del pannello.
 # Solo NumPy (e mathutils per il controllo delle autointersezioni del metodo a bande):
-# puo' girare in un thread separato, senza toccare i dati di Blender.
+# viene eseguito a piccoli passi (generatore): chi lo chiama lo fa avanzare a poco a poco
+# (operatore modale con timer) oppure lo porta in fondo con core.esegui().
 
 from . import core, trecce, verifica
 
@@ -35,7 +36,8 @@ def parola_equivalente(par):
 
 
 def calcola(par, avanzamento=None):
-    """Restituisce (V, T, anelli, info) gia' appiattiti e scalati alla dimensione voluta."""
+    """Generatore: a ogni passo restituisce il controllo; alla fine il suo risultato e'
+    (V, T, anelli, info), gia' appiattiti e scalati alla dimensione voluta."""
     def passo(x, testo=None):
         if avanzamento:
             avanzamento(x, testo)
@@ -43,7 +45,7 @@ def calcola(par, avanzamento=None):
     if par["famiglia"] == "TRECCIA":
         parola, n_fili = trecce.analizza_parola(par["treccia"])
         campo = par["metodo_treccia"] == "CAMPO"
-        V, T, anelli, info = trecce.superficie_treccia(
+        V, T, anelli, info = yield from trecce.superficie_treccia(
             parola, n_fili, metodo=par["metodo_treccia"],
             ampiezza=par["ampiezza_treccia"], fase=par["fase"], raggio=par["raggio"],
             risoluzione=par["risoluzione"], iterazioni=par["iterazioni"],
@@ -52,7 +54,7 @@ def calcola(par, avanzamento=None):
             margine=((par["raggio_bordo"] * 1.2 if par["bordo"] else 0.0)
                      + par["spessore"] / 2.0) / par["dimensione"])
     else:
-        V, T, anelli, info = core.superficie_seifert(
+        V, T, anelli, info = yield from core.superficie_seifert(
             campo_famiglia(par), fase=par["fase"], risoluzione=par["risoluzione"],
             raggio=par["raggio"], iterazioni=par["iterazioni"],
             avanzamento=core.tratto(avanzamento, 0.0, 0.9))

@@ -11,7 +11,7 @@
 bl_info = {
     "name": "Seifert Surfaces",
     "author": "Drakan",
-    "version": (1, 0, 0),
+    "version": (1, 0, 1),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar (N) > Seifert",
     "description": "Seifert surfaces of knots and links (torus knots, figure-eight, "

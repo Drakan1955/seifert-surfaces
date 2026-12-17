@@ -110,9 +110,11 @@ IT = {
     "Side A": "Faccia A",
     "Side B": "Faccia B",
     "Name": "Nome",
-    "Replace previous": "Sostituisci il precedente",
-    "Deletes the previously generated object with the same name":
-        "Elimina l'oggetto generato in precedenza con lo stesso nome",
+    "Overwrite": "Sovrascrivi",
+    "Deletes the object previously generated with the same name and puts the new one in "
+    "its place. Off: each generation adds a new object":
+        "Elimina l'oggetto generato in precedenza con lo stesso nome e mette al suo posto "
+        "quello nuovo. Spento: ogni generazione aggiunge un nuovo oggetto",
 
     # --- preset e catalogo
     "Trefoil": "Trifoglio",

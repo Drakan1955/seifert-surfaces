@@ -4,7 +4,13 @@ from bpy.app.translations import pgettext_iface as iface_
 from . import catalogo
 from .a_capo import scrivi
 from .operators import PRESET, STATO, controlla_stato
-from .properties import CTX
+from .properties import CTX, istantanea
+
+
+def preset_attivo(s):
+    """Chiave del preset applicato, finche' nessun parametro e' stato cambiato (altrimenti '')."""
+    chiave, _, valori = s.preset_attivo.partition("|")
+    return chiave if chiave and valori == istantanea(s) else ""
 
 
 class SEIFERT_MT_catalogo(bpy.types.Menu):
@@ -13,6 +19,7 @@ class SEIFERT_MT_catalogo(bpy.types.Menu):
     bl_translation_context = CTX
 
     def draw(self, context):
+        attivo = preset_attivo(context.scene.seifert)
         riga = self.layout.row()
         for gruppo in catalogo.GRUPPI:
             col = riga.column()
@@ -20,7 +27,8 @@ class SEIFERT_MT_catalogo(bpy.types.Menu):
             col.separator()
             for chiave, (g, etichetta, _parola, _imp) in catalogo.CATALOGO.items():
                 if g == gruppo:
-                    col.operator("seifert.preset", text=etichetta, text_ctxt=CTX).key = chiave
+                    col.operator("seifert.preset", text=etichetta, text_ctxt=CTX,
+                                 depress=(chiave == attivo)).key = chiave
 
 
 class SEIFERT_PT_root(bpy.types.Panel):
@@ -37,8 +45,10 @@ class SEIFERT_PT_root(bpy.types.Panel):
         box = lay.box()
         box.label(text="Presets", text_ctxt=CTX, icon='PRESET')
         gr = box.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
+        attivo = preset_attivo(s)
         for k, v in PRESET.items():
-            gr.operator("seifert.preset", text=v[0], text_ctxt=CTX).key = k
+            gr.operator("seifert.preset", text=v[0], text_ctxt=CTX,
+                        depress=(k == attivo)).key = k
         box.menu("SEIFERT_MT_catalogo", text="Knot catalog", text_ctxt=CTX,
                  icon='OUTLINER_COLLECTION')
 

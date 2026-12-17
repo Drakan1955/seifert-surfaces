@@ -29,6 +29,15 @@ class Errore(ValueError):
         self.valori = valori
 
 
+def esegui(generatore):
+    """Porta a termine un calcolo a passi (generatore) e ne restituisce il risultato."""
+    try:
+        while True:
+            next(generatore)
+    except StopIteration as fine:
+        return fine.value
+
+
 def tratto(avanzamento, a, b):
     """Funzione di avanzamento che porta [0, 1] nell'intervallo [a, b] di quella data."""
     if avanzamento is None:
@@ -441,6 +450,7 @@ def _rilassa(campo, theta, V, T, raggio, passo, iterazioni, forza=0.5, avanzamen
                          sb / np.maximum(gb, 1)[:, None])
         V = V + forza * (media - V)
         V = _proietta(campo, theta, V, tipo, raggio, passo)
+        yield                                    # punto di pausa (un passo di lisciatura)
     return V
 
 
@@ -456,15 +466,18 @@ def _estrai(campo, theta, lo, hi, ris, raggio, avanzamento=None):
     X, Y, Z = np.meshgrid(*assi, indexing="ij")
     P = np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1)
     val = np.empty(len(P))
-    blocco = 400000
+    blocco = 100000
     for i in range(0, len(P), blocco):
         if avanzamento:
             avanzamento(0.8 * i / len(P))
         val[i:i + blocco] = g_r3(campo, theta, P[i:i + blocco]).imag
+        yield                                    # punto di pausa (un blocco di punti)
     val[val == 0.0] = 1e-12
     if avanzamento:
         avanzamento(0.8)
+    yield
     V, T = _tetraedri_marcianti(val, tuple(n), np.asarray(lo, float), passo)
+    yield
     if len(T) == 0:
         return V, T, passo
     # tiene la sola fibra Re g > 0: il taglio cade esattamente sul nodo
@@ -486,7 +499,7 @@ def superficie_seifert(campo, fase=0.0, risoluzione=80, raggio=6.0,
 
     passo_av(0.0, "Searching the extent")
     R = float(raggio)
-    V, T, _ = _estrai(campo, theta, np.full(3, -R), np.full(3, R), 56, R,
+    V, T, _ = yield from _estrai(campo, theta, np.full(3, -R), np.full(3, R), 56, R,
                       tratto(avanzamento, 0.0, 0.15))
     if len(T) == 0:
         raise Errore("No surface found with these settings")
@@ -494,12 +507,12 @@ def superficie_seifert(campo, fase=0.0, risoluzione=80, raggio=6.0,
     margine = 2.0 * (2 * R / 56)
     lo = np.maximum(V.min(0) - margine, -R)
     hi = np.minimum(V.max(0) + margine, R)
-    V, T, passo = _estrai(campo, theta, lo, hi, int(risoluzione), R,
+    V, T, passo = yield from _estrai(campo, theta, lo, hi, int(risoluzione), R,
                           tratto(avanzamento, 0.15, 0.55))
     # (nessuna saldatura: creerebbe lati non-varieta)
     passo_av(0.55, "Relaxing")
     if iterazioni > 0:
-        V = _rilassa(campo, theta, V, T, R, passo, int(iterazioni),
+        V = yield from _rilassa(campo, theta, V, T, R, passo, int(iterazioni),
                      avanzamento=tratto(avanzamento, 0.55, 0.9))
     # orientamento coerente: normale concorde con il gradiente di Im g
     C = V[T].mean(1)
@@ -508,6 +521,7 @@ def superficie_seifert(campo, fase=0.0, risoluzione=80, raggio=6.0,
     gira = (N * G).sum(1) < 0
     T[gira] = T[gira][:, ::-1]
     passo_av(0.9, "Border")
+    yield
     anelli = anelli_di_bordo(T)
     info = topologia(V, T)
     info["tocca_limite"] = bool((np.linalg.norm(V, axis=1) > R - 2 * passo).any())

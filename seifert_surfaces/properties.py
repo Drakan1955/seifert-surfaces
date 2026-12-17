@@ -9,6 +9,20 @@ from bpy.props import (BoolProperty, EnumProperty, FloatProperty,
 CTX = "Seifert"
 
 
+_PARAMETRI = ("famiglia", "p", "q", "lem_fili", "lem_rip", "ampiezza", "treccia",
+              "metodo_treccia", "ampiezza_treccia", "fase", "risoluzione", "iterazioni",
+              "raggio", "appiattimento")
+
+
+def istantanea(s):
+    """Testo con i valori dei parametri del nodo e della superficie."""
+    v = []
+    for nome in _PARAMETRI:
+        x = getattr(s, nome)
+        v.append("%.6g" % x if isinstance(x, float) else str(x))
+    return ";".join(v)
+
+
 class SeifertProperties(bpy.types.PropertyGroup):
     famiglia: EnumProperty(
         translation_context=CTX, name="Family",
@@ -85,9 +99,13 @@ class SeifertProperties(bpy.types.PropertyGroup):
     colore_b: FloatVectorProperty(translation_context=CTX, name="Side B", subtype='COLOR', size=4, min=0, max=1,
                                   default=(0.05, 0.25, 0.70, 1.0))
     nome_oggetto: StringProperty(translation_context=CTX, name="Name", default="Seifert")
-    sostituisci: BoolProperty(translation_context=CTX, name="Replace previous", default=True,
-                              description="Deletes the previously generated object with the "
-                                          "same name")
+    sostituisci: BoolProperty(translation_context=CTX, name="Overwrite", default=False,
+                              description="Deletes the object previously generated with the "
+                                          "same name and puts the new one in its place. "
+                                          "Off: each generation adds a new object")
+    # preset applicato e valori dei parametri in quel momento: il pulsante resta evidenziato
+    # finche' nessun parametro cambia (nessun gestore: il confronto e' fatto nel disegno)
+    preset_attivo: StringProperty(default="")
     # risultati dell'ultima generazione (testi gia' tradotti al momento della scrittura)
     info: StringProperty(default="")
     info2: StringProperty(default="")
