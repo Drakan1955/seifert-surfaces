@@ -13,13 +13,13 @@ def preset_attivo(s):
     return chiave if chiave and valori == istantanea(s) else ""
 
 
-class SEIFERT_MT_catalogo(bpy.types.Menu):
+class SEIFERTSURF_MT_catalogo(bpy.types.Menu):
     bl_label = "Knot catalog"
-    bl_idname = "SEIFERT_MT_catalogo"
+    bl_idname = "SEIFERTSURF_MT_catalogo"
     bl_translation_context = CTX
 
     def draw(self, context):
-        attivo = preset_attivo(context.scene.seifert)
+        attivo = preset_attivo(context.scene.seifert_surfaces)
         riga = self.layout.row()
         for gruppo in catalogo.GRUPPI:
             col = riga.column()
@@ -27,19 +27,19 @@ class SEIFERT_MT_catalogo(bpy.types.Menu):
             col.separator()
             for chiave, (g, etichetta, _parola, _imp) in catalogo.CATALOGO.items():
                 if g == gruppo:
-                    col.operator("seifert.preset", text=etichetta, text_ctxt=CTX,
+                    col.operator("seifert_surfaces.preset", text=etichetta, text_ctxt=CTX,
                                  depress=(chiave == attivo)).key = chiave
 
 
-class SEIFERT_PT_root(bpy.types.Panel):
+class SEIFERTSURF_PT_root(bpy.types.Panel):
     bl_label = "Seifert Surfaces"
-    bl_idname = "SEIFERT_PT_root"
+    bl_idname = "SEIFERTSURF_PT_root"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "Seifert"
 
     def draw(self, context):
-        s = context.scene.seifert
+        s = context.scene.seifert_surfaces
         lay = self.layout
 
         box = lay.box()
@@ -47,9 +47,9 @@ class SEIFERT_PT_root(bpy.types.Panel):
         gr = box.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
         attivo = preset_attivo(s)
         for k, v in PRESET.items():
-            gr.operator("seifert.preset", text=v[0], text_ctxt=CTX,
+            gr.operator("seifert_surfaces.preset", text=v[0], text_ctxt=CTX,
                         depress=(k == attivo)).key = k
-        box.menu("SEIFERT_MT_catalogo", text="Knot catalog", text_ctxt=CTX,
+        box.menu("SEIFERTSURF_MT_catalogo", text="Knot catalog", text_ctxt=CTX,
                  icon='OUTLINER_COLLECTION')
 
         box = lay.box()
@@ -115,12 +115,12 @@ class SEIFERT_PT_root(bpy.types.Panel):
                                               round(100 * STATO["x"])))
             r = box.row()
             r.scale_y = 1.5
-            r.operator("seifert.annulla", text="Cancel", text_ctxt=CTX, icon='CANCEL')
+            r.operator("seifert_surfaces.annulla", text="Cancel", text_ctxt=CTX, icon='CANCEL')
             scrivi(box, iface_("Esc in the 3D view also cancels", CTX))
         else:
             r = box.row()
             r.scale_y = 1.5
-            r.operator("seifert.genera", text="Generate surface", text_ctxt=CTX, icon='PLAY')
+            r.operator("seifert_surfaces.genera", text="Generate surface", text_ctxt=CTX, icon='PLAY')
         if s.info:
             scrivi(box, s.info, 'INFO')
         if s.info2:

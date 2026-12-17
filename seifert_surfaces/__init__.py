@@ -24,12 +24,12 @@ import bpy
 from . import operators, panel, properties, seifert_i18n
 
 classi = (
-    properties.SeifertProperties,
-    operators.SEIFERT_OT_preset,
-    operators.SEIFERT_OT_genera,
-    operators.SEIFERT_OT_annulla,
-    panel.SEIFERT_MT_catalogo,
-    panel.SEIFERT_PT_root,
+    properties.SeifertSurfacesProperties,
+    operators.SEIFERTSURF_OT_preset,
+    operators.SEIFERTSURF_OT_genera,
+    operators.SEIFERTSURF_OT_annulla,
+    panel.SEIFERTSURF_MT_catalogo,
+    panel.SEIFERTSURF_PT_root,
 )
 
 
@@ -37,12 +37,12 @@ def register():
     bpy.app.translations.register(__name__, seifert_i18n.traduzioni())
     for c in classi:
         bpy.utils.register_class(c)
-    bpy.types.Scene.seifert = bpy.props.PointerProperty(type=properties.SeifertProperties)
+    bpy.types.Scene.seifert_surfaces = bpy.props.PointerProperty(type=properties.SeifertSurfacesProperties)
 
 
 def unregister():
     operators.STATO.update(annulla=True, gettone=None)
-    del bpy.types.Scene.seifert
+    del bpy.types.Scene.seifert_surfaces
     for c in reversed(classi):
         bpy.utils.unregister_class(c)
     bpy.app.translations.unregister(__name__)

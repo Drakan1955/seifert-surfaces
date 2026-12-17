@@ -23,7 +23,7 @@ def istantanea(s):
     return ";".join(v)
 
 
-class SeifertProperties(bpy.types.PropertyGroup):
+class SeifertSurfacesProperties(bpy.types.PropertyGroup):
     famiglia: EnumProperty(
         translation_context=CTX, name="Family",
         items=[("TORO", "Torus T(p,q)", "Torus knots and links: Milnor fiber of u^p - v^q"),

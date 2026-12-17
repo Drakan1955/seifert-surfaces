@@ -5,7 +5,7 @@
 # del timer (circa 40 ms di lavoro per battito), cosi' Blender resta reattivo; il timer
 # aggiorna anche la barra nel pannello e nella barra di stato. Esc (nella vista 3D) o il
 # pulsante "Cancel" interrompono il calcolo. Alla fine l'oggetto viene creato.
-# Da script (bpy.ops.seifert.genera()) il calcolo e' invece diretto, in una volta sola.
+# Da script (bpy.ops.seifert_surfaces.genera()) il calcolo e' invece diretto, in una volta sola.
 
 import math
 import time
@@ -89,8 +89,8 @@ def avvia(par):
     return calcolo.calcola(par, avanza)
 
 
-class SEIFERT_OT_preset(bpy.types.Operator):
-    bl_idname = "seifert.preset"
+class SEIFERTSURF_OT_preset(bpy.types.Operator):
+    bl_idname = "seifert_surfaces.preset"
     bl_translation_context = CTX
     bl_label = "Preset"
     bl_description = "Sets the parameters of the knot"
@@ -98,7 +98,7 @@ class SEIFERT_OT_preset(bpy.types.Operator):
     key: StringProperty(options={'HIDDEN'})
 
     def execute(self, context):
-        s = context.scene.seifert
+        s = context.scene.seifert_surfaces
         self._applica(s)
         s.preset_attivo = self.key + "|" + istantanea(s)
         return {'FINISHED'}
@@ -165,8 +165,8 @@ def _scrivi_info(s, info):
     return avvisi
 
 
-class SEIFERT_OT_genera(bpy.types.Operator):
-    bl_idname = "seifert.genera"
+class SEIFERTSURF_OT_genera(bpy.types.Operator):
+    bl_idname = "seifert_surfaces.genera"
     bl_translation_context = CTX
     bl_label = "Generate surface"
     bl_description = ("Computes the Seifert surface and creates the object "
@@ -180,7 +180,7 @@ class SEIFERT_OT_genera(bpy.types.Operator):
 
     # --- conclusione comune
     def _concludi(self, context, risultato):
-        s = context.scene.seifert
+        s = context.scene.seifert_surfaces
         V, T, anelli, info = risultato
         _ob, extra = oggetti.crea(context, s, V, T, anelli)
         avvisi = _scrivi_info(s, info) + [tr(x) for x in extra]
@@ -198,7 +198,7 @@ class SEIFERT_OT_genera(bpy.types.Operator):
 
     # --- da script: calcolo diretto
     def execute(self, context):
-        par = calcolo.leggi(context.scene.seifert)
+        par = calcolo.leggi(context.scene.seifert_surfaces)
         wm = context.window_manager
         wm.progress_begin(0, 100)
         try:
@@ -214,7 +214,7 @@ class SEIFERT_OT_genera(bpy.types.Operator):
     def invoke(self, context, event):
         if context.window is None:
             return self.execute(context)
-        self._calcolo = avvia(calcolo.leggi(context.scene.seifert))
+        self._calcolo = avvia(calcolo.leggi(context.scene.seifert_surfaces))
         self._esito = {}
         wm = context.window_manager
         self._timer = wm.event_timer_add(0.05, window=context.window)
@@ -283,8 +283,8 @@ class SEIFERT_OT_genera(bpy.types.Operator):
         return self._concludi(context, self._esito["risultato"])
 
 
-class SEIFERT_OT_annulla(bpy.types.Operator):
-    bl_idname = "seifert.annulla"
+class SEIFERTSURF_OT_annulla(bpy.types.Operator):
+    bl_idname = "seifert_surfaces.annulla"
     bl_translation_context = CTX
     bl_label = "Cancel"
     bl_description = "Stops the computation in progress"

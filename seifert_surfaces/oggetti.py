@@ -16,13 +16,13 @@ def materiale(nome, colore, due_facce=None):
         nt.links.remove(l)
     bsdf.inputs["Base Color"].default_value = colore
     if due_facce is not None:
-        for n in [n for n in nt.nodes if n.name.startswith("Seifert_")]:
+        for n in [n for n in nt.nodes if n.name.startswith("SeifertSurf_")]:
             nt.nodes.remove(n)
         geo = nt.nodes.new("ShaderNodeNewGeometry")
-        geo.name = "Seifert_geo"
+        geo.name = "SeifertSurf_geo"
         geo.location = (-500, 200)
         mix = nt.nodes.new("ShaderNodeMix")
-        mix.name = "Seifert_mix"
+        mix.name = "SeifertSurf_mix"
         mix.data_type = 'RGBA'
         mix.location = (-300, 200)
         mix.inputs["A"].default_value = colore
@@ -34,7 +34,7 @@ def materiale(nome, colore, due_facce=None):
 
 
 def gruppo_duale():
-    nome = "Seifert_Duale"
+    nome = "SeifertSurf_Duale"
     ng = bpy.data.node_groups.get(nome)
     if ng:
         return ng
@@ -57,10 +57,10 @@ def gruppo_duale():
 
 def rimuovi_precedente(nome):
     ob = bpy.data.objects.get(nome)
-    if ob is None or not ob.get("seifert"):
+    if ob is None or not ob.get("seifert_surfaces"):
         return
     for o in list(ob.children) + [ob]:
-        if o.get("seifert"):
+        if o.get("seifert_surfaces"):
             dati = o.data
             bpy.data.objects.remove(o, do_unlink=True)
             if dati and dati.users == 0:
@@ -87,12 +87,12 @@ def crea(context, s, V, T, anelli):
     me.validate()
 
     ob = bpy.data.objects.new(nome, me)
-    ob["seifert"] = True
+    ob["seifert_surfaces"] = True
     context.collection.objects.link(ob)
 
     ca, cb = tuple(s.colore_a), tuple(s.colore_b)
     if s.traforato:
-        me.materials.append(materiale("Seifert_A", ca))
+        me.materials.append(materiale("SeifertSurf_A", ca))
         de = ob.modifiers.new("Decimate", 'DECIMATE')
         de.ratio = min(1.0, 2.0 * s.celle / max(len(T), 1))
         try:
@@ -112,8 +112,8 @@ def crea(context, s, V, T, anelli):
             ms = ob.modifiers.new("Subdivision", 'SUBSURF')
             ms.levels = ms.render_levels = s.suddivisione
         if s.spessore > 0:
-            me.materials.append(materiale("Seifert_A", ca))
-            me.materials.append(materiale("Seifert_B", cb))
+            me.materials.append(materiale("SeifertSurf_A", ca))
+            me.materials.append(materiale("SeifertSurf_B", cb))
             so = ob.modifiers.new("Thickness", 'SOLIDIFY')
             so.thickness = s.spessore
             so.offset = 0.0
@@ -121,7 +121,7 @@ def crea(context, s, V, T, anelli):
             so.material_offset = 1
             so.material_offset_rim = 0
         else:
-            me.materials.append(materiale("Seifert_2facce", ca, due_facce=cb))
+            me.materials.append(materiale("SeifertSurf_2facce", ca, due_facce=cb))
 
     if s.bordo and anelli:
         cu = bpy.data.curves.new(nome + "_bordo", 'CURVE')
@@ -136,9 +136,9 @@ def crea(context, s, V, T, anelli):
             sp.points.foreach_set("co", np.c_[P, np.ones(len(P))].astype(np.float32).ravel())
             sp.use_cyclic_u = True
             sp.use_smooth = True
-        cu.materials.append(materiale("Seifert_Bordo", (0.55, 0.35, 0.15, 1.0)))
+        cu.materials.append(materiale("SeifertSurf_Bordo", (0.55, 0.35, 0.15, 1.0)))
         ob_b = bpy.data.objects.new(nome + "_bordo", cu)
-        ob_b["seifert"] = True
+        ob_b["seifert_surfaces"] = True
         context.collection.objects.link(ob_b)
         ob_b.parent = ob
 
