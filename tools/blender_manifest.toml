@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "seifert_surfaces"
-version = "1.0.0"
+version = "1.0.1"
 name = "Seifert Surfaces"
 tagline = "Seifert surfaces of knots and links, as sculptural meshes"
 maintainer = "Drakan <drakan.addons@gmail.com>"
